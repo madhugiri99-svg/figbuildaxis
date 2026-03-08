@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIS — Live Tilt Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600;700;900&family=Barlow+Condensed:wght@700;900&display=swap');
+
+  :root {
+    --blue: #0F67D1;
+    --navy: #0E3B76;
+    --green: #00CC66;
+    --amber: #FFAA00;
+    --red: #FF4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #080c18;
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px 20px;
+    gap: 0;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    margin-bottom: 6px;
+  }
+  .title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    color: white;
+    letter-spacing: -1px;
+  }
+  .title span { color: var(--blue); }
+  .subtitle {
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 4px;
+    font-weight: 300;
+  }
+
+  /* STAGE */
+  .stage {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 1060px;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    max-width: 420px;
+  }
+
+  .side-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  .side-label.bad  { color:#ff7777; background:rgba(255,60,60,0.1); border:1px solid rgba(255,60,60,0.2); }
+  .side-label.good { color:var(--green); background:rgba(0,204,102,0.1); border:1px solid rgba(0,204,102,0.2); }
+
+  /* SCENE BOX */
+  .scene {
+    width: 390px;
+    height: 268px;
+    background: #12172a;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* cabin grid lines */
+  .scene::before {
+    content:'';
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 58px, rgba(255,255,255,0.012) 58px, rgba(255,255,255,0.012) 59px);
+  }
+
+  /* true horizon reference */
+  .horizon {
+    position:absolute; width:100%; height:1px;
+    background:rgba(15,103,209,0.18); top:50%;
+    pointer-events:none; z-index:1;
+  }
+  .horizon::after {
+    content:'TRUE HORIZON';
+    position:absolute; right:8px; top:-9px;
+    font-size:7px; letter-spacing:2px;
+    color:rgba(15,103,209,0.45); font-weight:700;
+  }
+
+  .scene-foot {
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    font-size:8px; letter-spacing:2px; text-transform:uppercase;
+    color:rgba(255,255,255,0.1); white-space:nowrap;
+  }
+
+  /* TABLET WRAPPER — this rotates (= the plane tilting) */
+  .tablet-wrap {
+    position:relative;
+    transition: transform 0.04s linear;
+    z-index:2;
+  }
+
+  /* TABLET BEZEL */
+  .tablet {
+    width: 248px;
+    height: 180px;
+    background: #0e0e14;
+    border-radius: 12px;
+    border: 3px solid #252535;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 16px 48px rgba(0,0,0,0.7);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* SCREEN — on right side this counter-rotates */
+  .screen {
+    width:100%; height:100%;
+    position:relative; overflow:hidden;
+    transition: transform 0.04s linear;
+  }
+
+  /* movie background */
+  .movie-bg {
+    position:absolute; inset:0;
+    background: linear-gradient(145deg,#062848 0%,#0a4a80 38%,#0b6a90 65%,#083858 100%);
+  }
+
+  /* dolphin silhouette placeholder */
+  .dolphin {
+    position:absolute;
+    right:10px; top:18px;
+    width:90px; height:80px;
+    opacity:0.35;
+    background: radial-gradient(ellipse 60% 40% at 55% 50%, rgba(100,180,220,0.5), transparent);
+    border-radius:50% 60% 50% 40%;
+  }
+
+  /* play button */
+  .play {
+    position:absolute;
+    top:50%; left:50%; transform:translate(-50%,-50%);
+    width:32px; height:32px; border-radius:50%;
+    background:rgba(255,255,255,0.2);
+    border:2px solid rgba(255,255,255,0.55);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .play::after {
+    content:'';
+    border-style:solid;
+    border-width:6px 0 6px 11px;
+    border-color:transparent transparent transparent white;
+    margin-left:3px;
+  }
+
+  /* top bar */
+  .tbar {
+    position:absolute; top:0; left:0; right:0; height:20px;
+    background:rgba(0,0,0,0.72); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 7px; z-index:10;
+  }
+  .tbar-back  { font-size:11px; color:rgba(255,255,255,0.65); }
+  .tbar-title { font-size:7px; font-weight:700; color:white; letter-spacing:0.5px; }
+  .gauge-wrap { display:flex; align-items:center; gap:3px; }
+  .gdot {
+    width:5px; height:5px; border-radius:50%;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .glabel { font-size:6px; font-weight:700; letter-spacing:1px; transition:color 0.3s; }
+
+  /* movie info overlay */
+  .overlay {
+    position:absolute; bottom:0; left:0; right:0;
+    background:linear-gradient(transparent,rgba(0,0,0,0.88));
+    padding:16px 8px 7px;
+  }
+  .mov-title { font-family:'Barlow Condensed',sans-serif; font-size:10px; font-weight:900; color:white; letter-spacing:0.5px; }
+  .mov-tags  { display:flex; gap:3px; margin-top:2px; }
+  .mtag { font-size:6px; border:1px solid rgba(255,255,255,0.35); color:rgba(255,255,255,0.7); padding:1px 4px; border-radius:2px; }
+  .mov-meta  { font-size:6px; color:rgba(255,255,255,0.45); margin-top:2px; }
+  .mov-btns  { display:flex; gap:4px; margin-top:4px; }
+  .mbtn { font-size:6px; padding:3px 7px; border-radius:3px; font-weight:700; letter-spacing:0.5px; }
+  .mbtn.p { background:white; color:#111; }
+  .mbtn.s { background:transparent; border:1px solid rgba(255,255,255,0.35); color:white; }
+
+  /* overlays on scenes */
+  .conflict-pill {
+    position:absolute; top:8px; left:8px;
+    background:rgba(255,50,50,0.85);
+    color:white; font-size:7px; font-weight:700;
+    letter-spacing:1px; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px;
+    opacity:0; transition:opacity 0.3s; z-index:20;
+    white-space:nowrap;
+  }
+  .axis-pill {
+    position:absolute; top:8px; right:8px;
+    background:rgba(0,204,102,0.15);
+    border:1px solid rgba(0,204,102,0.4);
+    color:var(--green); font-size:7px; font-weight:700;
+    letter-spacing:1px; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px;
+    opacity:0; transition:opacity 0.3s; z-index:20;
+  }
+  .comp-label {
+    position:absolute; right:8px; bottom:28px;
+    font-size:7px; color:rgba(0,204,102,0.65);
+    font-weight:700; letter-spacing:1px; text-transform:uppercase;
+    opacity:0; transition:opacity 0.3s; z-index:5;
+    text-align:right; line-height:1.7;
+  }
+
+  /* VS DIVIDER */
+  .vs-col {
+    display:flex; flex-direction:column; align-items:center; gap:8px; flex-shrink:0;
+  }
+  .vs-line { width:1px; height:52px; background:linear-gradient(to bottom,transparent,rgba(255,255,255,0.12),transparent); }
+  .vs-word { font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:900; color:rgba(255,255,255,0.18); letter-spacing:2px; }
+  .angle-badge {
+    background:rgba(15,103,209,0.15);
+    border:1px solid rgba(15,103,209,0.3);
+    border-radius:8px; padding:7px 14px; text-align:center;
+  }
+  .ab-num { font-family:'Barlow Condensed',sans-serif; font-size:26px; font-weight:900; color:var(--blue); line-height:1; }
+  .ab-lbl { font-size:8px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-top:2px; }
+
+  /* SLIDER */
+  .controls {
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    margin-top:22px; width:100%; max-width:660px;
+  }
+  .sldr-lbl {
+    font-size:10px; letter-spacing:3px; text-transform:uppercase;
+    color:rgba(255,255,255,0.3);
+    display:flex; align-items:center; gap:10px;
+  }
+  .sldr-lbl::before,.sldr-lbl::after { content:''; display:block; width:36px; height:1px; background:rgba(255,255,255,0.08); }
+
+  input[type=range] {
+    -webkit-appearance:none; appearance:none;
+    width:100%; max-width:480px; height:4px;
+    border-radius:2px; outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none;
+    width:20px; height:20px; border-radius:50%;
+    background:white;
+    box-shadow:0 0 0 3px var(--blue), 0 3px 10px rgba(0,0,0,0.5);
+    cursor:grab; transition:transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:active { cursor:grabbing; transform:scale(1.25); }
+
+  .sldr-ends {
+    display:flex; justify-content:space-between; width:100%; max-width:480px;
+  }
+  .sldr-end { font-size:9px; color:rgba(255,255,255,0.25); letter-spacing:1px; }
+
+  /* STATUS ROW */
+  .status {
+    display:flex; gap:20px; margin-top:14px; align-items:center;
+  }
+  .st-item { display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .st-val {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:20px; font-weight:900; color:white; line-height:1;
+    transition:color 0.3s;
+  }
+  .st-key { font-size:8px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.25); }
+  .st-div { width:1px; height:28px; background:rgba(255,255,255,0.07); }
+
+  .wm {
+    position:fixed; bottom:12px; right:16px;
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:11px; font-weight:900;
+    color:rgba(255,255,255,0.06); letter-spacing:3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Interactive Demo · Figma Make Embed</div>
+  <div class="title"><span>AXIS</span> — Tilt Compensation Demo</div>
+  <div class="subtitle">Drag the slider to bank the plane. Watch what happens to each screen.</div>
+</div>
+
+<div class="stage">
+
+  <!-- LEFT — No AXIS -->
+  <div class="side">
+    <div class="side-label bad">✗ Without AXIS</div>
+    <div class="scene">
+      <div class="horizon"></div>
+      <div class="conflict-pill" id="conflictPill">⚠ SENSORY CONFLICT</div>
+      <div class="tablet-wrap" id="twLeft">
+        <div class="tablet">
+          <div class="screen">
+            <div class="movie-bg"></div>
+            <div class="dolphin"></div>
+            <div class="play"></div>
+            <div class="tbar">
+              <div class="tbar-back">←</div>
+              <div class="tbar-title">The Little Dolphin Movie</div>
+              <div style="width:36px"></div>
+            </div>
+            <div class="overlay">
+              <div class="mov-title">Little Dolphin Movie</div>
+              <div class="mov-tags"><span class="mtag">Biography</span><span class="mtag">Drama</span></div>
+              <div class="mov-meta">2023 · 3h</div>
+              <div class="mov-btns"><div class="mbtn p">Watch now</div><div class="mbtn s">Trailer</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="scene-foot">UI TILTS WITH PLANE</div>
+    </div>
+  </div>
+
+  <!-- VS -->
+  <div class="vs-col">
+    <div class="vs-line"></div>
+    <div class="angle-badge">
+      <div class="ab-num" id="angleBadge">0°</div>
+      <div class="ab-lbl">Bank Angle</div>
+    </div>
+    <div class="vs-word">VS</div>
+    <div class="vs-line"></div>
+  </div>
+
+  <!-- RIGHT — With AXIS -->
+  <div class="side">
+    <div class="side-label good">✓ With AXIS</div>
+    <div class="scene">
+      <div class="horizon"></div>
+      <div class="axis-pill" id="axisPill">⚖ AXIS ACTIVE</div>
+      <div class="comp-label" id="compLabel">Counter-rotating<br><span id="compVal" style="color:var(--green);font-size:8px;">0°</span></div>
+      <div class="tablet-wrap" id="twRight">
+        <div class="tablet">
+          <div class="screen" id="screenRight">
+            <div class="movie-bg"></div>
+            <div class="dolphin"></div>
+            <div class="play"></div>
+            <div class="tbar">
+              <div class="tbar-back">←</div>
+              <div class="tbar-title">The Little Dolphin Movie</div>
+              <div class="gauge-wrap">
+                <div class="gdot" id="gdot"></div>
+                <div class="glabel" id="glabel">STABLE</div>
+              </div>
+            </div>
+            <div class="overlay">
+              <div class="mov-title">Little Dolphin Movie</div>
+              <div class="mov-tags"><span class="mtag">Biography</span><span class="mtag">Drama</span></div>
+              <div class="mov-meta">2023 · 3h</div>
+              <div class="mov-btns"><div class="mbtn p">Watch now</div><div class="mbtn s">Trailer</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="scene-foot">UI STAYS LEVEL — AXIS COMPENSATES</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Slider -->
+<div class="controls">
+  <div class="sldr-lbl">Plane Bank Angle</div>
+  <input type="range" id="slider" min="-35" max="35" value="0" step="0.5">
+  <div class="sldr-ends">
+    <span class="sldr-end">← BANK LEFT 35°</span>
+    <span class="sldr-end">BANK RIGHT 35° →</span>
+  </div>
+</div>
+
+<!-- Status -->
+<div class="status">
+  <div class="st-item"><div class="st-val" id="stAngle">0°</div><div class="st-key">Bank Angle</div></div>
+  <div class="st-div"></div>
+  <div class="st-item"><div class="st-val" id="stConflict" style="color:rgba(255,255,255,0.4);">NONE</div><div class="st-key">Conflict</div></div>
+  <div class="st-div"></div>
+  <div class="st-item"><div class="st-val" id="stStatus" style="color:rgba(255,255,255,0.4);">IDLE</div><div class="st-key">AXIS Status</div></div>
+  <div class="st-div"></div>
+  <div class="st-item"><div class="st-val" id="stComp" style="color:var(--green);">0°</div><div class="st-key">Compensation</div></div>
+</div>
+
+<div class="wm">AXIS</div>
+
+<script>
+  const slider      = document.getElementById('slider');
+  const twLeft      = document.getElementById('twLeft');
+  const twRight     = document.getElementById('twRight');
+  const screenRight = document.getElementById('screenRight');
+  const angleBadge  = document.getElementById('angleBadge');
+  const conflictPill= document.getElementById('conflictPill');
+  const axisPill    = document.getElementById('axisPill');
+  const compLabel   = document.getElementById('compLabel');
+  const compVal     = document.getElementById('compVal');
+  const gdot        = document.getElementById('gdot');
+  const glabel      = document.getElementById('glabel');
+  const stAngle     = document.getElementById('stAngle');
+  const stConflict  = document.getElementById('stConflict');
+  const stStatus    = document.getElementById('stStatus');
+  const stComp      = document.getElementById('stComp');
+
+  function updateSliderBg(v) {
+    const pct = ((v + 35) / 70) * 100;
+    const mid = 50;
+    if (v >= 0) {
+      slider.style.background = `linear-gradient(to right,rgba(255,255,255,0.08) 0%,rgba(255,255,255,0.08) ${mid}%,var(--blue) ${mid}%,var(--blue) ${pct}%,rgba(255,255,255,0.08) ${pct}%,rgba(255,255,255,0.08) 100%)`;
+    } else {
+      slider.style.background = `linear-gradient(to right,rgba(255,255,255,0.08) 0%,rgba(255,255,255,0.08) ${pct}%,var(--blue) ${pct}%,var(--blue) ${mid}%,rgba(255,255,255,0.08) ${mid}%,rgba(255,255,255,0.08) 100%)`;
+    }
+  }
+
+  function update() {
+    const v   = parseFloat(slider.value);
+    const abs = Math.abs(v);
+    const sign = v > 0 ? '+' : '';
+    const label = `${sign}${v.toFixed(1)}°`;
+
+    // Rotate tablets
+    twLeft.style.transform  = `rotate(${v}deg)`;
+    twRight.style.transform = `rotate(${v}deg)`;
+    // Counter-rotate screen on right
+    screenRight.style.transform = `rotate(${-v}deg)`;
+
+    // Angle displays
+    angleBadge.textContent = label;
+    stAngle.textContent    = label;
+    stComp.textContent     = abs < 1 ? '0°' : label;
+    compVal.textContent    = label;
+
+    // Conflict tiers
+    let cColor, cText, cStatus;
+    if (abs < 4) {
+      cColor='rgba(255,255,255,0.3)'; cText='NONE'; cStatus='IDLE';
+      conflictPill.style.opacity='0';
+      axisPill.style.opacity='0';
+      compLabel.style.opacity='0';
+      gdot.style.background='var(--green)'; gdot.style.boxShadow='0 0 5px var(--green)';
+      glabel.style.color='var(--green)'; glabel.textContent='STABLE';
+    } else if (abs < 14) {
+      cColor='var(--green)'; cText='LOW'; cStatus='ACTIVE';
+      conflictPill.style.opacity='0.5';
+      axisPill.style.opacity='1';
+      compLabel.style.opacity='1';
+      gdot.style.background='var(--green)'; gdot.style.boxShadow='0 0 5px var(--green)';
+      glabel.style.color='var(--green)'; glabel.textContent='STABLE';
+    } else if (abs < 25) {
+      cColor='var(--amber)'; cText='MODERATE'; cStatus='COMPENSATING';
+      conflictPill.style.opacity='0.85';
+      axisPill.style.opacity='1';
+      compLabel.style.opacity='1';
+      gdot.style.background='var(--amber)'; gdot.style.boxShadow='0 0 5px var(--amber)';
+      glabel.style.color='var(--amber)'; glabel.textContent='MILD';
+    } else {
+      cColor='var(--red)'; cText='HIGH'; cStatus='MAX COMP';
+      conflictPill.style.opacity='1';
+      axisPill.style.opacity='1';
+      compLabel.style.opacity='1';
+      gdot.style.background='var(--red)'; gdot.style.boxShadow='0 0 5px var(--red)';
+      glabel.style.color='var(--red)'; glabel.textContent='CONFLICT';
+    }
+
+    stConflict.style.color = cColor;
+    stConflict.textContent = cText;
+    stStatus.style.color   = cColor;
+    stStatus.textContent   = cStatus;
+    stComp.style.color     = abs < 4 ? 'rgba(255,255,255,0.3)' : 'var(--green)';
+
+    updateSliderBg(v);
+  }
+
+  slider.addEventListener('input', update);
+  update();
+
+  // Auto-demo sweep on load
+  let auto = true, angle = 0, dir = 1, spd = 0.15;
+  function autoRun() {
+    if (!auto) return;
+    angle += dir * spd;
+    if (angle >  22) dir = -1;
+    if (angle < -22) dir =  1;
+    slider.value = angle;
+    update();
+    requestAnimationFrame(autoRun);
+  }
+  slider.addEventListener('mousedown',  () => { auto = false; });
+  slider.addEventListener('touchstart', () => { auto = false; });
+  setTimeout(autoRun, 1200);
+</script>
+</body>
+</html>
